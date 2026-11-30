@@ -8,6 +8,7 @@ module control (                         // Define the control module and its po
     output reg  [3:0] ALUOp,              // Widened to 4 bits to match alu.v and cpu.v.
     output reg        BSel,               // 0 selects R[rs2] as operand B; 1 selects the zero-extended imm12.
     output reg        MemWrite,           // 1 enables a store to memory; the CPU performs it during COMMIT.
+    output reg        MemRead,
     output reg        ACCWrite,           // Part C: 1 = MAC adds R[rs1]*R[rs2] to ACC; the CPU gates it with commit.
     output reg        ACCClear            // Part C: 1 = CLRACC sets ACC to 0; the CPU gates it with commit.
 );                                       // End of port list.
@@ -47,6 +48,7 @@ module control (                         // Define the control module and its po
         ALUOp = ALU_ADD;                 // Default operation is addition, with no write permission by default.
         BSel = B_REG;                    // Default second operand is a register value.
         MemWrite = 1'b0;                 // Disable memory writes by default.
+        MemRead = 1'b0;
         ACCWrite = 1'b0;                 // Part C: the accumulator is never written unless an instruction asks.
         ACCClear = 1'b0;                 // Part C: the accumulator is never cleared unless CLRACC asks.
         case (opcode)                   // Each entry represents one CPU instruction in the control table.
@@ -66,7 +68,7 @@ module control (                         // Define the control module and its po
             OP_MAC:    begin ACCWrite = 1'b1; end                 // Part C: accumulate the product; no register or memory write.
             OP_ACCOUT: begin RegWrite = 1'b1; WBsel = WB_ACC; end // Part C: copy the selected ACC slice to rd.
             OP_LD: begin                // LD: calculate the address in the ALU and select memory data for writeback.
-                RegWrite = 1'b1; WBsel = WB_MEM; ALUOp = ALU_ADD; BSel = B_IMM;
+                RegWrite = 1'b1; WBsel = WB_MEM; ALUOp = ALU_ADD; BSel = B_IMM, MemRead = 1'b1;
             end                        // MemWrite remains 0; memory is not written.
             OP_ST: begin                // ST: calculate the address and write memory, without writing a destination register.
                 MemWrite = 1'b1; ALUOp = ALU_ADD; BSel = B_IMM;
