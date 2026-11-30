@@ -22,7 +22,7 @@ module cpu (
     localparam FETCH = 2'd0, IR_LOAD = 2'd1, EXECUTE = 2'd2, COMMIT = 2'd3;
     // ---------- Program memory (M10K) ----------
     wire [31:0] imem_q;
-    imem_m10k u_imem (.q(imem_q), .read_address(pc[5:0]), .clk(clk));
+    imem_m10k u_imem (.q(imem_q), .read_address(pc[5:0]), .re(state == FETCH), .clk(clk));
     // ---------- Decoder: just slicing bits, no logic ----------
     wire [7:0]  opcode = ir[31:24];
     wire [3:0]  rd     = ir[23:20];
@@ -31,12 +31,12 @@ module cpu (
     wire [15:0] imm16  = {4'd0, ir[11:0]};   // zero-extend 12 -> 16 bits
 
     // ---------- Control unit (the table) ----------
-    wire RegWrite, BSel, MemWrite;
+    wire RegWrite, BSel, MemWrite, MemRead;
     wire [1:0] WBsel;    // Part C: 2 bits, four writeback sources
     wire ACCWrite, ACCClear; // Part C: accumulator controls
     wire [3:0] ALUOp; // Part B: nine ALU operations require 4 bits, connecting control to alu.
     control ctl (.opcode(opcode), .RegWrite(RegWrite), .WBsel(WBsel),
-                 .ALUOp(ALUOp), .BSel(BSel), .MemWrite(MemWrite),
+                 .ALUOp(ALUOp), .BSel(BSel), .MemWrite(MemWrite), .MemRead(MemRead),
                  .ACCWrite(ACCWrite), .ACCClear(ACCClear));
 
     // ---------- Register file ----------
@@ -59,7 +59,7 @@ module cpu (
     wire [15:0] LoadData16;
     dmem_m10k u_dmem (.q(LoadData16), .d(B16),
                       .write_address(addr16[5:0]), .read_address(addr16[5:0]),
-                      .we(MemWrite & commit), .clk(clk));
+                      .we(MemWrite & commit), .re(MemRead & (state == EXECUTE)), .clk(clk));
 
     // ---------- MAC unit + accumulator (Part C) ----------
     // Like every other write, the ACC may only change in COMMIT.
