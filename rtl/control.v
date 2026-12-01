@@ -68,7 +68,7 @@ module control (                         // Define the control module and its po
             OP_MAC:    begin ACCWrite = 1'b1; end                 // Part C: accumulate the product; no register or memory write.
             OP_ACCOUT: begin RegWrite = 1'b1; WBsel = WB_ACC; end // Part C: copy the selected ACC slice to rd.
             OP_LD: begin                // LD: calculate the address in the ALU and select memory data for writeback.
-                RegWrite = 1'b1; WBsel = WB_MEM; ALUOp = ALU_ADD; BSel = B_IMM, MemRead = 1'b1;
+                RegWrite = 1'b1; WBsel = WB_MEM; ALUOp = ALU_ADD; BSel = B_IMM; MemRead = 1'b1;
             end                        // MemWrite remains 0; memory is not written.
             OP_ST: begin                // ST: calculate the address and write memory, without writing a destination register.
                 MemWrite = 1'b1; ALUOp = ALU_ADD; BSel = B_IMM;
